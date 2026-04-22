@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LangGraph FSM Workflow Diagrams</title>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<style>
+  :root {
+    --purple-dark: #3C3489;
+    --purple-mid: #534AB7;
+    --purple-light: #EEEDFE;
+    --teal-dark: #085041;
+    --teal-mid: #0F6E56;
+    --teal-light: #E1F5EE;
+    --amber-dark: #633806;
+    --amber-mid: #BA7517;
+    --amber-light: #FAEEDA;
+    --gray-dark: #444441;
+    --gray-mid: #888780;
+    --gray-light: #F1EFE8;
+    --bg: #FAFAF8;
+    --white: #ffffff;
+    --black: #2C2C2A;
+    --code-bg: #F4F3F0;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Georgia', serif;
+    background: var(--bg);
+    color: var(--black);
+    min-height: 100vh;
+  }
+
+  header {
+    background: var(--purple-dark);
+    padding: 2rem 2.5rem 1.5rem;
+    border-bottom: 4px solid var(--teal-mid);
+  }
+
+  header h1 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: white;
+    letter-spacing: -0.02em;
+    font-family: 'Georgia', serif;
+  }
+
+  header p {
+    font-size: 0.85rem;
+    color: #CECBF6;
+    margin-top: 0.3rem;
+    font-family: 'Courier New', monospace;
+  }
+
+  .tabs {
+    display: flex;
+    gap: 0;
+    background: var(--purple-dark);
+    padding: 0 2.5rem;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+  }
+
+  .tab {
+    padding: 0.7rem 1.4rem;
+    font-size: 0.82rem;
+    font-family: 'Courier New', monospace;
+    cursor: pointer;
+    color: #AFA9EC;
+    border-bottom: 3px solid transparent;
+    transition: all 0.15s;
+    user-select: none;
+  }
+
+  .tab:hover { color: white; }
+
+  .tab.active {
+    color: white;
+    border-bottom-color: var(--teal-mid);
+  }
+
+  .panel { display: none; padding: 2rem 2.5rem; }
+  .panel.active { display: block; }
+
+  .panel-title {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--purple-dark);
+    margin-bottom: 0.3rem;
+    font-family: 'Georgia', serif;
+  }
+
+  .panel-desc {
+    font-size: 0.82rem;
+    color: var(--gray-mid);
+    margin-bottom: 1.5rem;
+    font-family: 'Courier New', monospace;
+  }
+
+  .diagram-wrap {
+    background: white;
+    border: 1px solid #E0DED8;
+    border-radius: 8px;
+    padding: 2rem;
+    overflow-x: auto;
+  }
+
+  .mermaid {
+    display: flex;
+    justify-content: center;
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1.2rem;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.78rem;
+    color: var(--gray-dark);
+    font-family: 'Courier New', monospace;
+  }
+
+  .legend-dot {
+    width: 12px; height: 12px;
+    border-radius: 3px;
+    flex-shrink: 0;
+  }
+
+  .note-box {
+    background: var(--teal-light);
+    border-left: 3px solid var(--teal-mid);
+    padding: 0.7rem 1rem;
+    border-radius: 0 6px 6px 0;
+    font-size: 0.82rem;
+    color: var(--teal-dark);
+    margin-top: 1.2rem;
+    font-family: 'Courier New', monospace;
+    line-height: 1.6;
+  }
+
+  .note-box strong { color: var(--teal-dark); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>LangGraph FSM Workflow</h1>
+  <p>Human-in-the-Loop · Interrupt-Embedded Inspection · Deterministic Stage Gating</p>
+</header>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('flow')">Activity Flow</div>
+  <div class="tab" onclick="switchTab('seq')">Sequence View</div>
+</div>
+
+<!-- ── TAB 1: Activity Flow ── -->
+<div class="panel active" id="panel-flow">
+  <div class="panel-title">FSM Activity Flow</div>
+  <div class="panel-desc">End-to-end stage progression with decision gates, retry loops, and inspection re-interrupts</div>
+  <div class="diagram-wrap">
+    <div class="mermaid">
+flowchart TD
+    START([START]) --> TS
+
+    TS["📋 table_selection\nCapture table list in state"]
+    TS --> SED
+
+    SED{{"🔒 GATE 1\nschema_enhancement_decision\ninterrupt()"}}
+
+    SED -- "inspect request" --> INS1["🔍 Inspection Loop\nFetch artifact · Stream to user\nRe-interrupt at Gate 1\n(FSM position unchanged)"]
+    INS1 -.->|"re-interrupt"| SED
+
+    SED -- "enhance" --> SE
+    SED -- "skip" --> PG
+
+    SE["⚙️ schema_enhancement\nLLM enriches schema\ndescriptions · types · aliases"]
+    SE --> SR
+
+    SR{{"🔒 GATE 2\nschema_review\ninterrupt()"}}
+
+    SR -- "inspect request" --> INS2["🔍 Inspection Loop\nAvailable: tables · schema\nRe-interrupt at Gate 2"]
+    INS2 -.->|"re-interrupt"| SR
+
+    SR -- "accept" --> PG
+    SR -- "reject" --> RC1{retry_count\n< MAX?}
+    RC1 -- "yes" --> SE2["⚙️ schema_enhancement\nRegenerate with\nrejection_reason"]
+    SE2 --> SR
+    RC1 -- "no" --> ERR1[/"❌ MaxRetriesExceeded\nSchema loop exhausted"/]
+
+    PG["⚙️ pairs_generation\nLLM generates N Q-SQL pairs\ngrounded in schema"]
+    PG --> PR
+
+    PR{{"🔒 GATE 3\npairs_review\ninterrupt()"}}
+
+    PR -- "inspect request" --> INS3["🔍 Inspection Loop\nAvailable: tables · schema · pairs\nRe-interrupt at Gate 3"]
+    INS3 -.->|"re-interrupt"| PR
+
+    PR -- "accept" --> EV
+    PR -- "reject" --> RC2{retry_count\n< MAX?}
+    RC2 -- "yes" --> PG2["⚙️ pairs_generation\nRegenerate with\nrejection_reason"]
+    PG2 --> PR
+    RC2 -- "no" --> ERR2[/"❌ MaxRetriesExceeded\nPairs loop exhausted"/]
+
+    EV["⚙️ evaluation\nScore pairs: accuracy\ncoverage · SQL validity"]
+    EV --> MG
+
+    MG["⚙️ mart_generation\nGenerate data mart DDL\n+ manifest"]
+    MG --> END_NODE([✅ WORKFLOW COMPLETE\nAll artifacts in state])
+
+    classDef gate fill:#FAEEDA,stroke:#BA7517,color:#412402,font-weight:bold
+    classDef llm fill:#EEEDFE,stroke:#534AB7,color:#26215C
+    classDef inspect fill:#E1F5EE,stroke:#0F6E56,color:#04342C,font-style:italic
+    classDef error fill:#FEE2E2,stroke:#E24B4A,color:#501313
+    classDef terminal fill:#F1EFE8,stroke:#888780,color:#444441,rx:20
+
+    class SED,SR,PR gate
+    class TS,SE,SE2,PG,PG2,EV,MG llm
+    class INS1,INS2,INS3 inspect
+    class ERR1,ERR2 error
+    class START,END_NODE terminal
+    </div>
+  </div>
+
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:#FAEEDA;border:1px solid #BA7517"></div>Human approval gate (interrupt)</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#EEEDFE;border:1px solid #534AB7"></div>LLM / tool node</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#E1F5EE;border:1px solid #0F6E56"></div>Inspection loop (read-only)</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#FEE2E2;border:1px solid #E24B4A"></div>Error / hard stop</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#F1EFE8;border:1px solid #888780"></div>Start / end</div>
+  </div>
+
+  <div class="note-box">
+    <strong>Inspection invariant:</strong> Dashed arrows (re-interrupt) never advance current_stage. The FSM position is structurally immutable during inspection — zero state fields are written. Only stage decisions (accept / reject / enhance / skip) trigger a transition.
+  </div>
+</div>
+
+<!-- ── TAB 2: Sequence View ── -->
+<div class="panel" id="panel-seq">
+  <div class="panel-title">Sequence View</div>
+  <div class="panel-desc">Turn-by-turn message exchange between actors — shows the inspection loop and retry branches chronologically</div>
+  <div class="diagram-wrap">
+    <div class="mermaid">
+sequenceDiagram
+    actor U as User
+    participant FSM as FSM (LangGraph)
+    participant IC as Intent Classifier
+    participant LLM as LLM Node
+    participant INS as Inspection Loop
+
+    rect rgb(241, 239, 232)
+        Note over U,INS: Stage 1 — Table Selection
+        U->>FSM: Submit table list
+        FSM->>FSM: Store tables · current_stage = schema_decision
+        FSM-->>U: Show selected tables
+    end
+
+    rect rgb(250, 238, 218)
+        Note over U,INS: Gate 1 — Schema Enhancement Decision
+        FSM-->>U: interrupt() · "Enhance or skip?"
+
+        loop Inspection (0..N times)
+            U->>FSM: Any message
+            FSM->>IC: classify_message(msg, state)
+            IC-->>FSM: intent=inspect · artifact_key=tables
+            FSM->>INS: fetch state["tables"]
+            INS-->>U: Stream formatted tables
+            FSM-->>U: interrupt() · re-pause Gate 1
+        end
+
+        U->>FSM: "enhance" or "skip"
+        FSM->>IC: classify_message(msg, state)
+        IC-->>FSM: intent=stage_decision · decision=enhance/skip
+    end
+
+    alt User chose "enhance"
+        rect rgb(238, 237, 254)
+            Note over U,INS: Stage 2 — Schema Enhancement
+            FSM->>LLM: schema_enhancement_node(tables, rejection_reason?)
+            Note right of LLM: Sub-agent may call tools
+            LLM-->>FSM: schema dict
+            FSM->>FSM: retry_count += 1
+        end
+
+        rect rgb(250, 238, 218)
+            Note over U,INS: Gate 2 — Schema Review
+            FSM-->>U: Render schema · interrupt() · "Accept or reject?"
+
+            loop Inspection (0..N times)
+                U->>FSM: Any message
+                FSM->>IC: classify_message(msg, state)
+                IC-->>FSM: intent=inspect · artifact_key=?
+                FSM->>INS: fetch state[artifact_key]
+                Note right of INS: Available: tables, schema
+                INS-->>U: Stream formatted artifact
+                FSM-->>U: interrupt() · re-pause Gate 2
+            end
+
+            U->>FSM: "accept" or "reject reason"
+            FSM->>IC: classify_message(msg, state)
+            IC-->>FSM: intent=stage_decision · decision · rejection_reason
+
+            alt accept
+                FSM->>FSM: user_decision=accept · retry_count=0
+            else reject and retry_count < MAX
+                FSM->>FSM: schema_rejection_reason=reason · retry_count+=1
+                FSM->>LLM: schema_enhancement_node(retry)
+                LLM-->>FSM: updated schema
+                Note over FSM: Loops to Gate 2
+            else reject and retry_count >= MAX
+                FSM-->>U: ERROR: MaxRetriesExceeded
+            end
+        end
+    else User chose "skip"
+        FSM->>FSM: Skip to pairs_generation
+    end
+
+    rect rgb(238, 237, 254)
+        Note over U,INS: Stage 3 — Pairs Generation
+        FSM->>LLM: pairs_generation_node(schema, pair_count, rejection_reason?)
+        Note right of LLM: Generates N Q-SQL pairs
+        LLM-->>FSM: pairs list
+        FSM->>FSM: retry_count += 1
+    end
+
+    rect rgb(250, 238, 218)
+        Note over U,INS: Gate 3 — Pairs Review
+        FSM-->>U: Render pairs · interrupt() · "Accept or reject?"
+
+        loop Inspection (0..N times)
+            U->>FSM: Any message
+            FSM->>IC: classify_message(msg, state)
+            IC-->>FSM: intent=inspect · artifact_key=?
+            FSM->>INS: fetch state[artifact_key]
+            Note right of INS: Available: tables, schema, pairs
+            INS-->>U: Stream formatted artifact
+            FSM-->>U: interrupt() · re-pause Gate 3
+        end
+
+        U->>FSM: "accept" or "reject reason"
+        FSM->>IC: classify_message(msg, state)
+        IC-->>FSM: intent=stage_decision · decision · rejection_reason
+
+        alt accept
+            FSM->>FSM: user_decision=accept · retry_count=0
+        else reject and retry_count < MAX
+            FSM->>FSM: pairs_rejection_reason=reason · retry_count+=1
+            FSM->>LLM: pairs_generation_node(retry)
+            LLM-->>FSM: updated pairs
+            Note over FSM: Loops to Gate 3
+        else reject and retry_count >= MAX
+            FSM-->>U: ERROR: MaxRetriesExceeded
+        end
+    end
+
+    rect rgb(238, 237, 254)
+        Note over U,INS: Stage 4 — Evaluation
+        FSM->>LLM: evaluation_node(schema, pairs)
+        Note right of LLM: Scores accuracy, coverage, SQL validity
+        LLM-->>FSM: evaluation_metrics dict
+    end
+
+    rect rgb(238, 237, 254)
+        Note over U,INS: Stage 5 — Mart Generation
+        FSM->>LLM: mart_generation_node(schema, pairs, metrics)
+        LLM-->>FSM: mart DDL + manifest
+    end
+
+    FSM-->>U: ✅ Workflow complete · All artifacts in state
+    </div>
+  </div>
+
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:#FAEEDA;border:1px solid #BA7517"></div>Human gate (interrupt)</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#EEEDFE;border:1px solid #534AB7"></div>LLM / FSM processing</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#E1F5EE;border:1px solid #0F6E56"></div>Inspection (read-only)</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#F1EFE8;border:1px solid #888780"></div>Neutral / structural</div>
+  </div>
+
+  <div class="note-box">
+    <strong>Every user turn uses the same call:</strong> <code>graph.invoke(Command(resume=message), config=config)</code> — the Intent Classifier inside human_gate() decides whether it is an inspection request or a stage decision. The caller never needs to distinguish between the two.
+  </div>
+</div>
+
+<script>
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: 'base',
+    themeVariables: {
+      primaryColor: '#EEEDFE',
+      primaryTextColor: '#26215C',
+      primaryBorderColor: '#534AB7',
+      lineColor: '#534AB7',
+      secondaryColor: '#E1F5EE',
+      tertiaryColor: '#FAEEDA',
+      background: '#FAFAF8',
+      mainBkg: '#EEEDFE',
+      nodeBorder: '#534AB7',
+      clusterBkg: '#F1EFE8',
+      titleColor: '#3C3489',
+      edgeLabelBackground: '#FAFAF8',
+      actorBkg: '#EEEDFE',
+      actorBorder: '#534AB7',
+      actorTextColor: '#26215C',
+      actorLineColor: '#888780',
+      signalColor: '#534AB7',
+      signalTextColor: '#26215C',
+      labelBoxBkgColor: '#FAEEDA',
+      labelBoxBorderColor: '#BA7517',
+      labelTextColor: '#412402',
+      loopTextColor: '#085041',
+      noteBkgColor: '#E1F5EE',
+      noteTextColor: '#04342C',
+      noteBorderColor: '#0F6E56',
+      activationBkgColor: '#EEEDFE',
+      activationBorderColor: '#534AB7',
+      sequenceNumberColor: '#534AB7',
+      fontFamily: 'Georgia, serif',
+      fontSize: '13px',
+    },
+    flowchart: { curve: 'basis', padding: 20 },
+    sequence: { mirrorActors: false, useMaxWidth: true, boxMargin: 10 },
+  });
+
+  function switchTab(id) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    event.target.classList.add('active');
+    document.getElementById('panel-' + id).classList.add('active');
+  }
+</script>
+</body>
+</html>
